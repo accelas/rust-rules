@@ -1,0 +1,41 @@
+id: rust-test-boundary
+language: Rust
+severity: warning
+message: Conditional test code can change runtime behavior. Move fixtures into the owning tests module and exercise the same production operation.
+ignores:
+  - '**/tests/**'
+  - '**/tests.rs'
+  - '**/*_tests.rs'
+utils:
+  external:
+    kind: mod_item
+    regex: '^(pub\s*\(\s*crate\s*\)\s+)?mod\s+tests\s*;$'
+  boundary:
+    regex: '^#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]$'
+    precedes:
+      any:
+        - matches: external
+        - kind: attribute_item
+          regex: '^#\s*\[\s*path\s*='
+          precedes: {matches: external}
+  test-token:
+    has:
+      stopBy: end
+      any:
+        - kind: identifier
+          regex: '^test$'
+        - kind: string_literal
+          regex: '^"test-support"$'
+rule:
+  all:
+    - matches: test-token
+    - any:
+        - kind: attribute_item
+          regex: '^#\s*\[\s*cfg(_attr)?\s*\('
+          not: {matches: boundary}
+        - kind: inner_attribute_item
+          regex: '^#!\s*\[\s*cfg(_attr)?\s*\('
+        - kind: attribute_item
+          regex: '^#\s*\[\s*test\s*\]'
+        - kind: macro_invocation
+          regex: '^cfg\s*!'

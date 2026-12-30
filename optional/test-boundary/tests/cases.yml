@@ -1,0 +1,25 @@
+id: rust-test-boundary
+valid:
+  - '#[cfg(test)] mod tests;'
+  - '#[cfg(test)] pub(crate) mod tests;'
+  - |
+    #[cfg(test)]
+    #[path = "progress_codec/tests.rs"]
+    pub(crate) mod tests;
+  - '#[cfg(feature = "development-log")] fn trace() {}'
+  - '#[cfg(feature = "test-data")] fn load() {}'
+  - 'fn enabled() -> bool { cfg!(unix) }'
+invalid:
+  - 'struct Host { #[cfg(test)] pause: bool }'
+  - '#[cfg(not(test))] fn launch() {}'
+  - '#[cfg_attr(test, derive(Clone))] struct Call;'
+  - '#[cfg_attr(not(test), allow(dead_code))] fn log() {}'
+  - '#[cfg(feature = "test-support")] fn alter_budget() {}'
+  - 'fn enabled() -> bool { cfg!(any(test, unix)) }'
+  - '#[cfg(test)] mod tests { fn helper() {} }'
+  - '#[cfg(any(test, unix))] mod tests;'
+  - '#[cfg(any(not(unix), test))] fn alternative() {}'
+  - 'fn clock(#[cfg(test)] fake: u64) {}'
+  - 'fn launch() { #[cfg(test)] pause(); }'
+  - '#![cfg(test)]'
+  - '#[test] fn test_inside_production() {}'

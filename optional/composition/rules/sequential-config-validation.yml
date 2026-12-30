@@ -1,0 +1,31 @@
+# Restrict the suggestion to constructors with several direct ensure! statements.
+# Validation order may be essential. Independent checks need separate evidence.
+id: rust-sequential-config-validation
+language: Rust
+severity: warning
+message: Should callers see several configuration errors at once? Collect independent failures before construction. Skip checks whose prerequisites failed. See templates/validation.rs.
+ignores: ['**/tests/**', '**/tests.rs', '**/*_tests.rs']
+utils:
+  ensure:
+    kind: expression_statement
+    has:
+      kind: macro_invocation
+      has: {field: macro, regex: '^(anyhow::)?ensure$'}
+rule:
+  kind: function_item
+  all:
+    - not: {matches: test-module}
+    - has: {field: name, regex: '^(try_from|new|from_config|validate|parse)$'}
+    - has:
+        field: parameters
+        has:
+          kind: parameter
+          has: {field: type, regex: '(Config|Settings|Options)$'}
+    - has:
+        field: body
+        has:
+          matches: ensure
+          precedes:
+            stopBy: end
+            matches: ensure
+            precedes: {stopBy: end, matches: ensure}

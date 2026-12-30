@@ -1,0 +1,14 @@
+# Zero-argument reads and writes include RwLock. Check the receiver type.
+id: rust-realtime-lock
+language: Rust
+severity: warning
+message: A contended lock can stall the callback. Publish a prepared snapshot or use a bounded nonblocking handoff with an explicit fallback.
+ignores: ['**/tests/**', '**/tests.rs', '**/*_tests.rs']
+rule:
+  all:
+    - matches: in-callback
+    - kind: call_expression
+    - any:
+        - pattern: $LOCK.lock()
+        - pattern: $LOCK.read()
+        - pattern: $LOCK.write()

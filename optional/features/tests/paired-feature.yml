@@ -1,0 +1,12 @@
+id: rust-paired-feature
+invalid:
+  - '#[cfg(feature="engine")] fn run() {} #[cfg(not(feature="engine"))] fn run() {}'
+  - '#[cfg(not(feature = "net"))] pub type Input = A; #[cfg(feature = "net")] pub type Input = B;'
+  - 'trait Call { #[cfg(feature = "io")] type Input: Send; #[cfg(not(feature = "io"))] type Input; }'
+valid:
+  - '#[cfg(feature = "log")] mod log;'
+  - '#[cfg(feature="a")] fn run() {} #[cfg(not(feature="b"))] fn run() {}'
+  - '#[cfg(feature="a")] fn run() {} #[cfg(not(feature="a"))] fn other() {}'
+  - 'mod a { #[cfg(feature="a")] fn run() {} } mod b { #[cfg(not(feature="a"))] fn run() {} }'
+  - '#[cfg(unix)] fn run() {} #[cfg(not(unix))] fn run() {}'
+  - '#[cfg(test)] mod tests { #[cfg(feature="a")] fn run() {} #[cfg(not(feature="a"))] fn run() {} }'

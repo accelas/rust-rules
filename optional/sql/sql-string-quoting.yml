@@ -1,0 +1,13 @@
+rules:
+  - id: rust-sql-string-quoting
+    languages: [rust]
+    severity: WARNING
+    message: Local SQL escaping can drift from the adapter. Bind the parameter or use the shared sql_string helper where binding is unavailable.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      # A replace call can be hidden inside format! while its literal remains visible.
+      - pattern: |
+          "''"
+      - pattern-not-inside: |
+          fn sql_string(...) { ... }

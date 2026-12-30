@@ -1,0 +1,23 @@
+id: rust-no-src-comments
+language: Rust
+severity: warning
+message: Only a leading copyright notice is allowed in src. Use descriptive names or move explanations to the crate guide.
+rule:
+  all:
+    # Rust parses doc comments as comment nodes too. Delimiters inside
+    # strings, such as the slashes in a URL, belong to the string literal.
+    - any:
+        - kind: line_comment
+        - kind: block_comment
+    # Only the first top-level node can be a copyright header. A notice
+    # after code or inside a function still counts as a source comment.
+    - not:
+        all:
+          - inside:
+              kind: source_file
+          - not:
+              follows:
+                stopBy: end
+                regex: '(?s).'
+          # A block may wrap a single line of notice text in decorative stars.
+          - regex: '(?i)^(?://|/\*[\s*]*)[ \t]*(?:copyright\b|©|SPDX-FileCopyrightText:)[ \t]+[^\r\n*/]+(?:\r?\n[ \t*]*)?(?:\*/)?$'

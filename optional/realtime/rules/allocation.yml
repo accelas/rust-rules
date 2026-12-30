@@ -1,0 +1,21 @@
+# Empty Vec construction does not allocate. Don't guess whether clone copies a payload.
+id: rust-realtime-allocation
+language: Rust
+severity: warning
+message: Allocator latency can exceed a callback deadline. Prepare storage outside the callback and reuse it. Verify allocations under peak load.
+ignores: ['**/tests/**', '**/tests.rs', '**/*_tests.rs']
+rule:
+  all:
+    - matches: in-callback
+    - any:
+        - kind: call_expression
+          has:
+            field: function
+            regex: '((^|::)((Box|Arc|Rc)::new|(Vec|String)::(with_capacity|from))|\.(to_vec|to_string|into_boxed_slice))$'
+        - kind: call_expression
+          has:
+            field: function
+            regex: '\.collect\s*::\s*<\s*(Vec\s*<|String\s*>)'
+        - kind: macro_invocation
+          has: {field: macro, regex: '(^|::)(format|vec)$'}
+          not: {regex: '!\s*\[\s*\]$'}

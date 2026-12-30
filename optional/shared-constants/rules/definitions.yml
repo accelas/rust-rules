@@ -1,0 +1,22 @@
+# Candidate definitions only. check.py decides whether files compete for a name.
+id: rust-constant-definition
+language: Rust
+severity: hint
+message: Check the owner of this shared constant.
+ignores:
+  - '**/tests/**'
+  - '**/tests.rs'
+  - '**/*_tests.rs'
+rule:
+  kind: const_item
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {field: value, pattern: $VALUE}
+    - not: {matches: test-module}
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: impl_item
+            - kind: trait_item
+            - kind: block

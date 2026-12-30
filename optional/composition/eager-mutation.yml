@@ -1,0 +1,21 @@
+# Method names alone cannot establish mutation or the receiver type.
+# zip(...take()) is covered separately by the focused rule.
+rules:
+  - id: rust-eager-optional-mutation
+    languages: [rust]
+    severity: WARNING
+    message: This argument can change state even when its value is discarded. Check the absent and present paths. Use a lazy combinator or match for conditional effects. See templates/conditional.rs.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-either:
+          - pattern: $LEFT.$COMBINE($STATE.take())
+          - pattern: $LEFT.$COMBINE($STATE.pop())
+          - pattern: $LEFT.$COMBINE($STATE.next())
+          - pattern: $LEFT.$COMBINE($STATE.remove($KEY))
+          - pattern: $LEFT.$COMBINE($STATE.swap_remove($KEY))
+          - pattern: $LEFT.$COMBINE($STATE.replace($VALUE))
+      - metavariable-regex:
+          metavariable: $COMBINE
+          regex: '^(zip|and|or|unwrap_or)$'
+      - pattern-not: $LEFT.zip($STATE.take())

@@ -1,0 +1,6 @@
+id: test-module
+language: Rust
+rule:
+  inside:
+    matches: test-region
+    stopBy: end

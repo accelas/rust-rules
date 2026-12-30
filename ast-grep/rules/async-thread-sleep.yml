@@ -1,0 +1,28 @@
+# Matches `thread::sleep` and `std::thread::sleep` inside an async body. Stops at synchronous closures and nested functions. Imported aliases can hide calls.
+# https://doc.rust-lang.org/std/thread/fn.sleep.html
+id: rust-async-thread-sleep
+language: Rust
+severity: warning
+message: Thread sleep blocks the executor worker. Await a runtime timer, or move blocking work to a dedicated blocking context.
+ignores:
+  - '**/tests/**'
+  - '**/tests.rs'
+  - '**/*_tests.rs'
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, regex: '^(::)?(std::)?thread::sleep$'}
+    - not: {matches: test-module}
+    # Stop at the nearest body. A synchronous closure may run on another thread.
+    - inside:
+        stopBy:
+          any:
+            - kind: function_item
+            - kind: closure_expression
+            - kind: async_block
+        any:
+          - kind: async_block
+          - kind: closure_expression
+            has: {regex: '^async$'}
+          - kind: function_item
+            has: {kind: function_modifiers, regex: '\basync\b'}

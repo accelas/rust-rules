@@ -1,0 +1,119 @@
+id: rust-string-dispatch
+language: Rust
+severity: warning
+message: Does this string select a domain state or operation? Parse it at the boundary and match on a typed value. Keep literal comparisons that belong to the parser or text itself.
+ignores:
+  - '**/tests/**'
+  - '**/tests.rs'
+  - '**/*_tests.rs'
+utils:
+  # Command-line switches are external syntax. Other strings in ordinary
+  # mixed domain matches still count.
+  flag:
+    regex: '^(?:r#*)?"(?:--[a-zA-Z0-9][a-zA-Z0-9_-]*|-[a-zA-Z])"#*$'
+  literal:
+    not: { matches: flag }
+    any:
+      - kind: string_literal
+      - kind: raw_string_literal
+    regex: '^(?:r#*)?".+"#*$'
+  equality:
+    regex: '^(==|!=)$'
+  conversion:
+    inside:
+      kind: function_item
+      stopBy: {kind: function_item}
+      all:
+        - has: {field: name, regex: '^(deserialize|from_str)$'}
+        - inside:
+            kind: impl_item
+            stopBy: end
+            has: {field: trait, regex: '(^|::)(Deserialize|FromStr)(<|$)'}
+  # A parser mapping input spellings to enum variants is already typed.
+  # Keep mixed branches and side effects visible.
+  variant-value:
+    regex: '^(Ok|Some)\(\s*[A-Z]\w*::[A-Z]\w*\s*\)$'
+  enum-parser:
+    kind: match_expression
+    all:
+      - inside:
+          kind: function_item
+          stopBy: {kind: function_item}
+          has: {field: name, regex: '^(parse|decode)(_|$)|_from(_str)?$'}
+      - has:
+          field: body
+          has:
+            kind: match_arm
+            has: {field: value, matches: variant-value}
+      - not:
+          has:
+            field: body
+            has:
+              kind: match_arm
+              all:
+                - has:
+                    field: pattern
+                    has: {stopBy: end, matches: literal}
+                - has:
+                    field: value
+                    not: {matches: variant-value}
+  cli-match:
+    kind: match_expression
+    any:
+      - has:
+          field: value
+          kind: call_expression
+          has: {stopBy: end, kind: string_literal, matches: flag}
+      - all:
+          - has: {field: value, regex: '^(args|argv|rest)\s*\['}
+          - has:
+              field: body
+              has:
+                kind: match_arm
+                has:
+                  field: pattern
+                  has: {matches: flag}
+rule:
+  all:
+    - not: { matches: conversion }
+    - not: { matches: cli-match }
+    - not: { matches: enum-parser }
+    - not: { matches: test-module }
+    - any:
+        - kind: binary_expression
+          all:
+            - has: {field: operator, matches: equality}
+            - has: {matches: literal}
+        - kind: match_expression
+          has:
+            field: body
+            has:
+              kind: match_arm
+              has:
+                field: pattern
+                has:
+                  any:
+                    - matches: literal
+                    - kind: or_pattern
+                      has: {stopBy: end, matches: literal}
+        - kind: macro_invocation
+          all:
+            - has: {field: macro, regex: '(^|::)matches$'}
+            - has:
+                kind: token_tree
+                has:
+                  regex: '^,$'
+                  precedes: {matches: literal}
+        # In ensure! the condition is a token tree. Ignore diagnostic arguments.
+        - kind: macro_invocation
+          all:
+            - has: {field: macro, regex: '(^|::)ensure$'}
+            - has:
+                kind: token_tree
+                has:
+                  matches: equality
+                  not:
+                    follows: {stopBy: end, regex: '^,$'}
+                  any:
+                    - follows: {matches: literal}
+                    - precedes: {matches: literal}

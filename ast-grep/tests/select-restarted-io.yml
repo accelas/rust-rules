@@ -1,0 +1,16 @@
+id: rust-select-restarted-io
+invalid:
+  - 'async fn pump() { loop { tokio::select! { n = input.read_exact(&mut buf) => use_n(n), _ = tick() => {} } } }'
+  - 'async fn pump() { while ready { tokio::select! { _ = tick() => {}, r = self.tx.write_all(&bytes), if pending => done(r) } } }'
+  - 'async fn pump() { for f in files { tokio::select! { r = f.read_to_end(&mut v) => done(r), _ = timeout() => break } } }'
+  - 'async fn pump() { loop { ::tokio::select! { r = input.read_to_string(&mut s) => done(r), _ = stop() => break } } }'
+valid:
+  - 'async fn pump() { loop { tokio::select! { n = input.read(&mut buf) => use_n(n), _ = tick() => {} } } }'
+  - 'async fn pump() { tokio::select! { _ = tx.write_all(&msg) => {}, _ = stop() => {} } }'
+  - 'async fn pump() { loop { tokio::select! { _ = tick() => { tx.write_all(&msg).await; }, _ = stop() => break } } }'
+  - 'async fn pump() { loop { tokio::select! { _ = tick() => tx.write_all(&msg).await, _ = stop() => break } } }'
+  - 'async fn pump() { let op = tx.write_all(&msg); tokio::pin!(op); loop { tokio::select! { r = &mut op => break, _ = tick() => {} } } }'
+  - 'async fn pump() { loop { other::select! { _ = reader.read_exact(&mut buf) => {} } } }'
+  - '#[cfg(test)] mod checks { async fn f() { loop { tokio::select! { r = io.write_all(&buf) => {}, _ = stop() => break } } } }'
+  - 'async fn f() { loop { tokio::select! { r = io.write_all(&buf), if ready => done(r), else => break } } }'
+  - 'async fn f() { loop { tokio::select! { r = io.read_exact(&mut buf) => done(r) } } }'

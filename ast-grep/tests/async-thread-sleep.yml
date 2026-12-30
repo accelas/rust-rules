@@ -1,0 +1,14 @@
+id: rust-async-thread-sleep
+invalid:
+  - 'async fn wait() { std::thread::sleep(delay); }'
+  - 'pub async fn wait() { if pending { thread::sleep(delay); } }'
+  - 'fn work() { spawn(async move { std::thread::sleep(delay); }); }'
+  - 'fn work() { let f = async || thread::sleep(delay); }'
+  - 'async fn work() { spawn(move || async { ::std::thread::sleep(delay); }); }'
+valid:
+  - 'fn wait() { std::thread::sleep(delay); }'
+  - 'async fn wait() { tokio::time::sleep(delay).await; }'
+  - 'async fn work() { tokio::task::spawn_blocking(move || std::thread::sleep(delay)).await; }'
+  - 'async fn work() { fn wait() { thread::sleep(delay); } }'
+  - 'fn work() { let f = async { std::thread::spawn(|| thread::sleep(delay)); }; }'
+  - '#[cfg(test)] mod checks { async fn wait() { thread::sleep(delay); } }'

@@ -1,0 +1,30 @@
+# The inner iterator compares one or two fields with the outer item. A small
+# fixed collection can be fine. Methods and aliases can hide key comparisons.
+rules:
+  - id: rust-loop-key-scan
+    languages: [rust]
+    severity: WARNING
+    message: Each loop item may trigger another key search. Check both collection sizes and reuse an index when lookup cost dominates. See templates/index.rs.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              for $ITEM in $INPUT { ... }
+          - pattern-inside: |
+              $INPUT.par_iter().map(|$ITEM| $BODY)
+          - pattern-inside: |
+              $INPUT.par_iter().map(|$ITEM| -> $RET { ... })
+          - pattern-inside: |
+              $INPUT.iter().map(|$ITEM| $BODY)
+          - pattern-inside: |
+              $INPUT.iter().map(|$ITEM| -> $RET { ... })
+      - pattern-either:
+          - pattern: $ROWS.iter().$SEARCH(|$ROW| $ROW.$FIELD == $ITEM.$KEY)
+          - pattern: $ROWS.iter().$SEARCH(|$ROW| $ROW.$FIELD == $ITEM)
+          - pattern: $ROWS.iter().$SEARCH(|$ROW| $ROW.$FIELD == *$ITEM)
+          - pattern: $ROWS.iter().$SEARCH(|$ROW| $ROW.$FIELD == $ITEM.$KEY && $ROW.$FIELD2 == $ITEM.$KEY2)
+          - pattern: $ROWS.iter().$SEARCH(|$ROW| $ROW.$FIELD == $ITEM.$KEY && $ROW.$FIELD2 == $ITEM.$KEY2 && $MORE)
+      - metavariable-regex:
+          metavariable: $SEARCH
+          regex: '^(find|position|any)$'

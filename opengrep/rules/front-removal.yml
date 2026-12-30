@@ -1,0 +1,16 @@
+# Matches `remove(0)` on the same receiver tested by `while !q.is_empty()` or `while q.len() > 0`. Check the collection type and size.
+# https://doc.rust-lang.org/std/vec/struct.Vec.html#method.remove
+rules:
+  - id: rust-front-removal
+    languages: [rust]
+    severity: WARNING
+    message: Draining a Vec from the front repeatedly shifts the remaining elements. Consume it in order or use VecDeque with pop_front for a queue.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              while !$QUEUE.is_empty() { ... }
+          - pattern-inside: |
+              while $QUEUE.len() > 0 { ... }
+      - pattern: $QUEUE.remove(0)

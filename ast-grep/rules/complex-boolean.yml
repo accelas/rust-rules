@@ -1,0 +1,71 @@
+id: rust-complex-boolean
+language: Rust
+severity: warning
+message: Could construction guarantee this condition? Check who owns the relationship and whether callers need distinct errors. Keep cohesive runtime checks.
+ignores:
+  - '**/tests/**'
+  - '**/tests.rs'
+  - '**/*_tests.rs'
+utils:
+  # Ordinary Rust expressions have an operator field. Count only connected logical operands.
+  operator:
+    regex: '^(&&|[|][|])$'
+  logical:
+    kind: binary_expression
+    has:
+      field: operator
+      matches: operator
+  one:
+    any:
+      - matches: logical
+      - kind: parenthesized_expression
+        has: { matches: logical }
+  pair:
+    all:
+      - matches: logical
+      - has: { matches: one }
+  two:
+    any:
+      - matches: pair
+      - kind: parenthesized_expression
+        has: { matches: pair }
+  chain:
+    all:
+      - matches: logical
+      - any:
+          - has: { matches: two }
+          - all:
+              - has: { field: left, matches: one }
+              - has: { field: right, matches: one }
+      - not:
+          inside:
+            any:
+              - matches: logical
+              - kind: parenthesized_expression
+                inside: { matches: logical }
+  # Rust let chains and macro token trees expose operators as siblings.
+  # Stay before the first comma to exclude diagnostic arguments in ensure!.
+  tokens:
+    has:
+      matches: operator
+      not:
+        follows: {stopBy: end, regex: '^,$'}
+      precedes:
+        stopBy: {regex: '^,$'}
+        matches: operator
+        precedes:
+          stopBy: {regex: '^,$'}
+          matches: operator
+rule:
+  all:
+    - not: { matches: test-module }
+    - any:
+        - matches: chain
+        - kind: let_chain
+          matches: tokens
+        - kind: macro_invocation
+          all:
+            - has: {field: macro, regex: '(^|::)ensure$'}
+            - has:
+                kind: token_tree
+                matches: tokens

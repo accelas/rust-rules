@@ -1,0 +1,12 @@
+rules:
+  - id: rust-unchecked-read-limit
+    languages: [rust]
+    severity: WARNING
+    message: Probing one extra byte can overflow the limit. Confirm an upper bound or use checked_add(1) and reject oversized input after reading.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern: $SOURCE.take($LIMIT + 1).read_to_end(...)
+      - metavariable-regex:
+          metavariable: $LIMIT
+          regex: '^[a-z_][a-zA-Z0-9_]*$'

@@ -1,0 +1,21 @@
+# Two specific `binary_search` and `insert` forms in a `for` loop. Online ordering may be required.
+rules:
+  - id: rust-sorted-insert-loop
+    languages: [rust]
+    severity: WARNING
+    message: Repeated middle inserts can shift a growing vector on every iteration. Reuse ordered keys or sort and deduplicate once if order is only needed at the end.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-inside: |
+          for $ITEM in $INPUT { ... }
+      - pattern-either:
+          - pattern: |
+              match $ROWS.binary_search(...) {
+                  Ok(_) => {}
+                  Err($POS) => $ROWS.insert($POS, $VALUE),
+              }
+          - pattern: |
+              if let Err($POS) = $ROWS.binary_search(...) {
+                  $ROWS.insert($POS, $VALUE);
+              }

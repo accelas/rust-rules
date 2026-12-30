@@ -1,0 +1,35 @@
+# Only complementary gates on the same named item in one scope.
+# A supported fallback or platform-specific implementation can justify both.
+id: rust-paired-feature
+language: Rust
+severity: warning
+message: Both settings of $FEATURE define $ITEM. Check that both builds have supported callers. Keep the required implementation unconditional if the alternate build is obsolete.
+ignores: ['**/tests/**', '**/tests.rs', '**/*_tests.rs']
+utils:
+  item:
+    any:
+      - kind: function_item
+      - kind: function_signature_item
+      - kind: type_item
+      - kind: associated_type
+      - kind: struct_item
+      - kind: enum_item
+      - kind: mod_item
+    has: {field: name, pattern: $ITEM}
+  fallback:
+    matches: item
+    follows:
+      pattern:
+        context: '#[cfg(not(feature = $FEATURE))] fn example() {}'
+        selector: attribute_item
+rule:
+  all:
+    - matches: item
+    - follows:
+        pattern:
+          context: '#[cfg(feature = $FEATURE)] fn example() {}'
+          selector: attribute_item
+    - not: {matches: test-module}
+    - any:
+        - precedes: {matches: fallback, stopBy: end}
+        - follows: {matches: fallback, stopBy: end}

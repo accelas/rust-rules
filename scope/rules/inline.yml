@@ -1,0 +1,6 @@
+# Internal byte ranges for the OpenGrep result filter in review.py.
+id: rust-inline-test-region
+language: Rust
+severity: hint
+message: Inline test module
+rule: {matches: test-region}

@@ -1,0 +1,94 @@
+id: rust-repeated-state-guard
+valid:
+  - |
+    fn validate() {
+        let was_ready = prior.phase == Phase::Ready;
+        let ready = current.phase == Phase::Ready;
+        if was_ready { check_dispatch(); }
+        ensure!(!waiting || ready, "wait");
+        ensure!(!offered || ready, "offer");
+    }
+  - |
+    fn validate() {
+        let active = matches!(state, State::Open | State::Busy);
+        if !active {
+            ensure!(!waiting, "wait");
+            ensure!(!offered, "offer");
+            return;
+        }
+        check_delivery();
+    }
+  - |
+    fn validate() {
+        let ready = phase == Phase::Ready;
+        if ready { check(); }
+        ensure!(ready, "state");
+        ensure!(valid, "ready was {}", ready);
+        if valid { log(ready); }
+    }
+  - |
+    fn validate() {
+        let ready = prior.phase == Phase::Ready;
+        if ready { check(); }
+        let ready = state.phase == Phase::Ready;
+        if ready { offer(); }
+        if ready { wait(); }
+    }
+  - |
+    fn validate() {
+        let ready = state.phase == Phase::Ready;
+        if ready { check(); }
+        ensure!(ready, "state");
+        ensure!(other.ready, "other");
+    }
+  - |
+    fn validate() {
+        let mut ready = state.phase == Phase::Ready;
+        if ready { check(); }
+        ready = refresh();
+        if ready { offer(); }
+        if ready { wait(); }
+    }
+  - |
+    fn validate() {
+        let live = state.phase != Phase::Closed;
+        if live { check(); }
+        if allowed {
+            ensure!(live, "offer");
+            ensure!(live, "wait");
+        }
+    }
+  - |
+    #[cfg(test)]
+    mod checks {
+        fn validate() {
+            let running = state.assignment(Role::Lead).status == Status::Running;
+            let withdrawn = state.withdrawn();
+            if running && !withdrawn { check_loss(); }
+            ensure!(!offered || (running && !withdrawn), "offer");
+            ensure!(!waiting || (dispatched && running), "wait");
+        }
+    }
+invalid:
+  - |
+    fn validate() {
+        let running = state.assignment(Role::Lead).status == Status::Running;
+        let withdrawn = state.withdrawn();
+        if running && !withdrawn { check_loss(); }
+        ensure!(!offered || (running && !withdrawn), "offer");
+        ensure!(!waiting || (dispatched && running), "wait");
+    }
+  - |
+    fn validate() {
+        let active = matches!(phase, Phase::Open | Phase::Busy);
+        if active { check(); }
+        if !active { clear(); }
+        if active && allowed { deliver(); }
+    }
+  - |
+    fn validate() {
+        let live = state.phase != Phase::Closed;
+        anyhow::ensure!(live, "state");
+        ensure!(live || !offered, "offer");
+        ensure!(!waiting || live, "wait");
+    }

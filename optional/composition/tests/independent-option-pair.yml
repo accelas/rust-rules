@@ -1,0 +1,10 @@
+id: rust-independent-option-pair
+invalid:
+  - 'fn f() { let pair = width.and_then(|w| height.map(|h| (w, h))); }'
+valid:
+  - 'fn f() { let pair = width.zip(height); }'
+  - 'fn f() { let pair = width.and_then(|w| lookup(w).map(|h| (w, h))); }'
+  - 'fn f() { let pair = width.and_then(|w| w.map(|h| (w, h))); }'
+  - 'fn f() { let pair = first.and_then(|x| pending.take().map(|y| (x, y))); }'
+  - 'fn f() { let pair = first.and_then(|x| second.map(|y| (y, x))); }'
+  - '#[cfg(test)] mod checks { fn f() { let pair = width.and_then(|w| height.map(|h| (w, h))); } }'

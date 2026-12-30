@@ -1,0 +1,47 @@
+# Looks for direct calls in multi-branch `tokio::select!` loops. Skips handlers, nested futures and unqualified macros. Shutdown may deliberately discard progress.
+# https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety
+id: rust-select-restarted-io
+language: Rust
+severity: warning
+message: A competing branch may cancel partially completed I/O. Preserve progress across iterations or keep polling the same pinned future. See templates/resume.rs.
+ignores:
+  - '**/tests/**'
+  - '**/tests.rs'
+  - '**/*_tests.rs'
+rule:
+  kind: identifier
+  regex: '^(read_exact|read_to_end|read_to_string|write_all)$'
+  all:
+    - not: {matches: test-module}
+    # Only consider the direct future expression of a qualified select! arm.
+    - inside:
+        kind: token_tree
+        # Two top-level bindings imply another operation can win. An else
+        # branch alone only handles disabled operations.
+        has:
+          regex: '^=$'
+          precedes: {stopBy: end, regex: '^=$'}
+        inside:
+          kind: macro_invocation
+          has: {field: macro, regex: '^(::)?tokio::select$'}
+          inside:
+            stopBy:
+              any:
+                - kind: function_item
+                - kind: closure_expression
+                - kind: async_block
+            any:
+              - kind: loop_expression
+              - kind: while_expression
+              - kind: for_expression
+    - follows: {regex: '^\.$'}
+    - follows:
+        stopBy: {regex: '^(=>|,)$'}
+        regex: '^=$'
+    - precedes:
+        kind: token_tree
+        precedes:
+          any:
+            - regex: '^=>$'
+            - regex: '^,$'
+              precedes: {regex: '^if$'}

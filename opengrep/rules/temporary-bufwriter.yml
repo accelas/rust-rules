@@ -1,0 +1,12 @@
+# Direct `write_all` on a temporary `BufWriter`. Named writers and helper functions need separate review.
+# https://doc.rust-lang.org/std/io/struct.BufWriter.html
+rules:
+  - id: rust-temporary-bufwriter
+    languages: [rust]
+    severity: WARNING
+    message: The temporary writer can return success before buffered bytes reach the sink. Bind the writer and propagate flush errors, or write directly. See templates/flush.rs.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    pattern-either:
+      - pattern: std::io::BufWriter::new($SINK).write_all(...)
+      - pattern: std::io::BufWriter::with_capacity($CAP, $SINK).write_all(...)

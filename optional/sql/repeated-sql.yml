@@ -1,0 +1,20 @@
+# Look for fixed SQL passed directly to the database on each loop iteration.
+# The driver may cache internally. Parameter values must still be rebound.
+rules:
+  - id: rust-repeated-sql
+    languages: [rust]
+    severity: WARNING
+    message: A fixed SQL statement may be prepared on every iteration. If the connection is reused, prepare once before the loop or use its statement cache. Bind fresh parameters each time.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-inside: |
+          for $ITEM in $INPUT { ... }
+      - pattern-either:
+          - pattern: $DB.query_one($SQL, ...)
+          - pattern: $DB.query_row($SQL, ...)
+          - pattern: $DB.execute($SQL, ...)
+          - pattern: $DB.prepare($SQL)
+      - metavariable-regex:
+          metavariable: $SQL
+          regex: '(?i)^(?:r#*)?"\s*(?:select|update|insert|delete)\b'

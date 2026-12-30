@@ -1,0 +1,15 @@
+# The channel and direct for-loop send must share the same sender binding. A fixed input may bound the backlog.
+rules:
+  - id: rust-unbounded-producer
+    languages: [rust]
+    severity: WARNING
+    message: Repeated sends can outpace the receiver. Check the backlog bound and cancellation path. Consider sync_channel if a consumer runs concurrently and blocking is safe. See templates/backpressure.rs.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-inside: |
+          let ($TX, $RX) = std::sync::mpsc::channel();
+          ...
+      - pattern-inside: |
+          for $ITEM in $ITEMS { ... }
+      - pattern: $TX.send(...)

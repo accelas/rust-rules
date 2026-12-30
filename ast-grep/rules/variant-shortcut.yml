@@ -1,0 +1,35 @@
+# A separate override can be legitimate. Nested patterns and helper calls can hide alternatives.
+id: rust-variant-shortcut
+language: Rust
+severity: warning
+message: Does this OR branch hide a variant-specific condition? Use an explicit match when variants have different requirements.
+ignores:
+  - '**/tests/**'
+  - '**/tests.rs'
+  - '**/*_tests.rs'
+utils:
+  variants:
+    kind: macro_invocation
+    all:
+      - has: {field: macro, regex: '(^|::)matches$'}
+      # Look for an or-pattern after the value, before a guard or trailing comma.
+      - has:
+          kind: token_tree
+          has:
+            regex: '^,$'
+            precedes:
+              kind: identifier
+              precedes:
+                stopBy: {regex: '^(if|,)$'}
+                regex: '^[|]$'
+rule:
+  all:
+    - not: { matches: test-module }
+    - kind: binary_expression
+      all:
+        - has: {field: operator, regex: '^[|][|]$'}
+        - has:
+            any:
+              - matches: variants
+              - kind: parenthesized_expression
+                has: {matches: variants}

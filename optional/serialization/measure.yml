@@ -1,0 +1,11 @@
+# A real wire-size or persistence budget can require the exact serialized length.
+rules:
+  - id: rust-json-measure-allocation
+    languages: [rust]
+    severity: WARNING
+    message: This serialization allocates a temporary buffer just to count bytes. Verify the size policy still applies here. For an exact JSON size, consider a counting writer or reuse the encoded output.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    pattern-either:
+      - pattern: serde_json::to_vec($VALUE)?.len()
+      - pattern: serde_json::to_string($VALUE)?.len()

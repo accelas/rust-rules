@@ -1,0 +1,13 @@
+id: in-callback
+language: Rust
+# Limit this optional profile to callback sources. Only the nearest named
+# function matters. Calls hidden behind other functions need a runtime probe.
+rule:
+  all:
+    - not: {matches: test-module}
+    - inside:
+        kind: function_item
+        stopBy: {kind: function_item}
+        has:
+          field: name
+          regex: '^(audio_callback|process_audio|process|process_frame|process_block|render|render_frame|render_block)$'

@@ -1,0 +1,9 @@
+# Optional entries for [workspace.lints.clippy]. Review at API and design boundaries.
+implicit_clone = "warn"
+needless_pass_by_value = "warn"
+struct_excessive_bools = "warn"
+too_many_lines = "warn"
+format_collect = "warn"
+format_push_string = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"

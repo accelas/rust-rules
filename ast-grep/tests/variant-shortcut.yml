@@ -1,0 +1,42 @@
+id: rust-variant-shortcut
+valid:
+  - |
+    fn stale(event: Event) -> bool {
+        match event {
+            Event::Supersede => generation_changed,
+            Event::Expire | Event::BasisInvalidated => old.status != Stopped,
+            _ => false,
+        }
+    }
+  - 'fn valid() -> bool { running && matches!(event, Event::Complete | Event::FrameRefused) }'
+  - 'fn valid() -> bool { matches!(event, Stop | Expire) }'
+  - 'fn valid() -> bool { publish || matches!(admission, Admission::Work) }'
+  - 'fn valid() -> bool { ok || matches!(event, Some(Stop | Expire)) }'
+  - 'fn valid() -> bool { ok || matches!(event, Some(v) if check(v) | retry(v)) }'
+  - 'fn valid() -> bool { ok || other!(event, A | B) }'
+  - "fn valid() -> bool { c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.') }"
+  - |
+    #[cfg(test)]
+    mod checks {
+        fn stale() -> bool {
+            old.status != Stopped
+                && (superseded
+                    || matches!(
+                        event,
+                        ProgressEvent::Expire | ProgressEvent::BasisInvalidated
+                    ))
+        }
+    }
+invalid:
+  - |
+    fn stale() -> bool {
+        old.status != Stopped
+            && (superseded
+                || matches!(
+                    event,
+                    ProgressEvent::Expire | ProgressEvent::BasisInvalidated
+                ))
+    }
+  - 'fn valid() -> bool { matches!(event, Stop | Expire) || changed }'
+  - 'fn valid() -> bool { changed || (std::matches!(event, Event::A | Event::B)) }'
+  - 'fn valid() -> bool { event == Event::C && changed || matches!(event, Event::A | Event::B) }'

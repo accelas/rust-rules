@@ -1,0 +1,10 @@
+id: rust-realtime-lock
+invalid:
+  - 'fn process() { let data = self.samples.lock().unwrap(); }'
+  - 'fn render_frame() { let shared = state.read()?; }'
+  - 'fn audio_callback() { let shared = state.write()?; }'
+valid:
+  - 'fn render() { if let Ok(state) = data.try_lock() { consume(state); } }'
+  - 'fn prepare() { let data = self.samples.lock().unwrap(); }'
+  - 'fn process() { buffer.read(&mut out); }'
+  - '#[cfg(test)] mod checks { fn render_frame() { data.lock(); } }'

@@ -1,0 +1,9 @@
+# Direct zero-argument take only. A method named zip may have a different contract.
+rules:
+  - id: rust-eager-zip-take
+    languages: [rust]
+    severity: WARNING
+    message: zip evaluates take() even when the first option is None. Use and_then or a match if the pending value must survive. See templates/conditional.rs.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    pattern: $LEFT.zip($RIGHT.take())

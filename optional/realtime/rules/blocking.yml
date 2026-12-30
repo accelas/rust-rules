@@ -1,0 +1,16 @@
+# Receiver types and the behavior of user-defined functions are unknown.
+id: rust-realtime-blocking
+language: Rust
+severity: warning
+message: I/O or waiting can stall a real-time callback. Move it to a worker and bound the handoff. Confirm the receiver can actually block.
+ignores: ['**/tests/**', '**/tests.rs', '**/*_tests.rs']
+rule:
+  all:
+    - matches: in-callback
+    - any:
+        - kind: call_expression
+          has:
+            field: function
+            regex: '((^|::)(fs::(read|read_to_string|write|copy|open)|File::(open|create)|thread::(sleep|park|park_timeout)|block_on)|\.(recv|recv_timeout|read_exact|read_to_end|write_all|sync_all|sync_data|flush|wait|wait_timeout|block_on))$'
+        - kind: macro_invocation
+          has: {field: macro, regex: '(^|::)(print|println|eprint|eprintln|dbg)$'}

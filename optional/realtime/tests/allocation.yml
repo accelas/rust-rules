@@ -1,0 +1,13 @@
+id: rust-realtime-allocation
+invalid:
+  - 'fn process(out: &mut [f32]) { let temp = vec![0.; out.len()]; }'
+  - 'fn render_block() { let tmp = Vec::with_capacity(n); }'
+  - 'fn audio_callback() { let text = format!("{x}"); }'
+  - 'fn process_frame() { let tmp = samples.to_vec(); }'
+  - 'fn process_audio() { let x = std::sync::Arc::new(job); }'
+  - 'fn render() { let samples = data.iter().copied().collect::<Vec<_>>(); }'
+valid:
+  - 'fn process() { let tmp = Vec::new(); let x: Vec<u8> = vec![]; out.fill(0.0); }'
+  - 'fn prepare() { let temp = vec![0.; 512]; }'
+  - 'fn render() { fn prepare() { let tmp = Box::new(x); } }'
+  - '#[cfg(test)] mod tests { fn render() { let x = vec![1]; } }'

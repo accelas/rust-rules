@@ -1,0 +1,16 @@
+# Direct `to_string`, `to_lowercase` or `to_uppercase` on an item or its field in `sort_by_key`. Caching costs memory.
+# https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_cached_key
+rules:
+  - id: rust-allocating-sort-key
+    languages: [rust]
+    severity: WARNING
+    message: This sort can build a new string on each comparison. If key creation dominates and memory permits, benchmark sort_by_cached_key with the same ordering.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-either:
+          - pattern: $ROWS.sort_by_key(|$ITEM| $ITEM.$CONVERT())
+          - pattern: $ROWS.sort_by_key(|$ITEM| $ITEM.$FIELD.$CONVERT())
+      - metavariable-regex:
+          metavariable: $CONVERT
+          regex: '^(to_lowercase|to_uppercase|to_string)$'

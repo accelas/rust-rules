@@ -1,0 +1,20 @@
+# Apply the source comment policy to SQLite schema files. This lexical
+# check relies on SQLite tests to catch invalid quoting and other syntax.
+rules:
+  - id: sqlite-no-src-comments
+    languages: [generic]
+    severity: WARNING
+    message: Only a leading copyright notice is allowed in src. Move schema explanations to the crate guide.
+    # The first alternative consumes a leading copyright notice, quoted
+    # string or quoted identifier. (*SKIP)(*F) resumes the search beyond it
+    # so comment delimiters inside those spans are harmless.
+    # The final alternative reports line comments and blocks through their
+    # closing delimiter or the end of the file.
+    pattern-regex: |-
+      (?ix)
+      (?:
+        \A\s*(?:--[ \t]*(?:copyright\b|©|SPDX-FileCopyrightText:)[ \t]+[^\r\n]+
+        | /\*[\s*]*(?:copyright\b|©|SPDX-FileCopyrightText:)[ \t]+[^\r\n*/]+[\s*]*\*/)
+        | '(?:''|[^'])*' | "(?:""|[^"])*" | `(?:``|[^`])*` | \[[^\]]*\]
+      )(*SKIP)(*F)
+      | --[^\r\n]* | /\*(?s:.*?)(?:\*/|\z)

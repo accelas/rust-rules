@@ -1,0 +1,27 @@
+id: test-region
+language: Rust
+# Only a required test condition excludes the module. In all(...), look
+# for an immediate token so any(test, unix) and not(test) stay visible.
+rule:
+  kind: mod_item
+  follows:
+    kind: attribute_item
+    any:
+      - regex: '^#\s*\[\s*cfg\s*\(\s*test\s*,?\s*\)\s*\]$'
+      - regex: '^#\s*\[\s*cfg\s*\(\s*all\s*\('
+        has:
+          kind: attribute
+          has:
+            field: arguments
+            has:
+              kind: token_tree
+              has:
+                kind: identifier
+                regex: '^test$'
+                precedes: {regex: '^(,|\))$'}
+    stopBy:
+      not:
+        any:
+          - kind: attribute_item
+          - kind: line_comment
+          - kind: block_comment

@@ -1,0 +1,15 @@
+# A direct tuple of two locals is a candidate. Method names cannot prove Option types.
+id: rust-independent-option-pair
+language: Rust
+severity: warning
+message: If both locals are independent Options, left.zip(right) expresses the pair directly. Preserve laziness for dependent work and effects.
+ignores: ['**/tests/**', '**/tests.rs', '**/*_tests.rs']
+rule:
+  all:
+    - not: {matches: test-module}
+    - pattern: '$LEFT.and_then(|$A| $RIGHT.map(|$B| ($A, $B)))'
+constraints:
+  LEFT: {kind: identifier}
+  RIGHT:
+    kind: identifier
+    not: {pattern: $A}

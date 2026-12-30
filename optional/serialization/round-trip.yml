@@ -1,0 +1,25 @@
+# Only flag direct or adjacent JSON encode/decode pairs with a matching intermediary.
+# Conversions that deliberately exercise a wire contract may need the round trip.
+rules:
+  - id: rust-json-round-trip
+    languages: [rust]
+    severity: WARNING
+    message: Encoding and immediately decoding JSON can allocate and repeat parsing. Prefer a typed handoff or TryFrom when the wire representation has no independent purpose.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    pattern-either:
+      - pattern: serde_json::from_str(&serde_json::to_string($INPUT)?)
+      - pattern: serde_json::from_str::<$TYPE>(&serde_json::to_string($INPUT)?)
+      - pattern: serde_json::from_slice(&serde_json::to_vec($INPUT)?)
+      - pattern: serde_json::from_slice::<$TYPE>(&serde_json::to_vec($INPUT)?)
+      - pattern: serde_json::from_value(serde_json::to_value($INPUT)?)
+      - pattern: serde_json::from_value::<$TYPE>(serde_json::to_value($INPUT)?)
+      - pattern: |
+          let $TMP = serde_json::to_string($INPUT)?;
+          let $OUT = serde_json::from_str(&$TMP)?;
+      - pattern: |
+          let $TMP = serde_json::to_vec($INPUT)?;
+          let $OUT = serde_json::from_slice(&$TMP)?;
+      - pattern: |
+          let $TMP = serde_json::to_value($INPUT)?;
+          let $OUT = serde_json::from_value($TMP)?;

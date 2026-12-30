@@ -1,0 +1,39 @@
+id: rust-string-dispatch
+valid:
+  - 'fn check() -> bool { event == ProgressEvent::Stop }'
+  - 'fn check() -> bool { observed == expected }'
+  - 'fn check() -> bool { matches!(event, Event::Stop | Event::Expire) }'
+  - 'fn check() -> bool { input == "" }'
+  - 'fn check() -> bool { bytes == b"stop" }'
+  - 'fn label() -> &str { match event { Event::Stop => "stop", _ => "other" } }'
+  - 'fn check() { ensure!(valid, "wrong event: {}", name == "stop"); }'
+  - 'fn check() -> bool { label.contains("stop") }'
+  - 'fn check() -> bool { name == format!("prefix-{id}") }'
+  - 'fn check() -> bool { matches!(name, Some(value) if value.is_empty()) }'
+  - |
+    #[cfg(test)]
+    mod checks {
+        fn check() -> bool { event == "stop" }
+    }
+  - 'fn parse() { if arg == "--output" || "-v" == arg {} }'
+  - 'fn parse() { match args[i].as_str() { "dump" => show(), "--help" => help(), _ => {} } }'
+  - 'fn parse() { match value("--backend", i)?.as_str() { "cpu" => Cpu, _ => Gpu } }'
+  - 'impl FromStr for Mode { fn from_str(s: &str) -> Result<Self, E> { match s { "open" => Ok(Self::Open), _ => Err(E) } } }'
+  - 'impl serde::Deserialize for X { fn deserialize() { if wire.method != "v2" { fail() } } }'
+  - 'fn parse_mode(s: &str) { match s { "a" => Ok(Mode::A), "b" => Ok(Mode::B), _ => Err(Bad) } }'
+  - 'fn kind_from_str(s: &str) { match s { "a" => Some(Kind::A), _ => None } }'
+invalid:
+  - 'fn parse_mode(s: &str) { match s { "a" => Ok(Mode::A), "b" => perform(), _ => Err(Bad) } }'
+  - 'fn act(s: &str) { match s { "a" => Ok(Mode::A), _ => Err(Bad) } }'
+  - 'fn check() { if arg == "--mode" && state == "open" {} }'
+  - 'fn parse() { match state { "--debug" => log(), "active" => act(), _ => {} } }'
+  - 'fn deserialize() -> bool { event == "stop" }'
+  - 'fn check() -> bool { event == "stop" }'
+  - 'fn check() -> bool { "start" != row.event }'
+  - 'fn check() -> bool { "stop" == event.as_str() }'
+  - 'fn check() -> bool { record.state != r#"waiting"# }'
+  - 'fn check() -> bool { matches!(state.as_str(), "ready" | "waiting") }'
+  - 'fn check() -> bool { match event { "start" => true, "stop" => false, _ => false } }'
+  - 'fn check() -> bool { match event { "stop" | "expire" => true, _ => false } }'
+  - 'fn check() { ensure!(entry.event == "start" && ready, "bad event"); }'
+  - 'fn check() { anyhow::ensure!("stop" != entry.event, "bad event"); }'

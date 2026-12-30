@@ -1,0 +1,17 @@
+# Detect explicit discards on the path to a final Ok(()). Other completion paths need review.
+rules:
+  - id: rust-discarded-flush
+    languages: [rust]
+    severity: WARNING
+    message: An ignored flush error can report success after losing buffered output. Propagate flush() with ? unless delivery is explicitly best effort. See templates/flush.rs.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-inside: |
+          fn $FN(...) -> $RET {
+            ...
+            Ok(())
+          }
+      - pattern-either:
+          - pattern: let _ = $W.flush();
+          - pattern: $W.flush().ok();

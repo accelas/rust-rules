@@ -1,0 +1,68 @@
+# Three sibling guards using an immutable state flag. Aliases, nested scopes and changing snapshots need context.
+id: rust-repeated-state-guard
+language: Rust
+severity: warning
+message: Several guards depend on this state. Can one early return or match handle it and keep distinct failure reasons?
+ignores:
+  - '**/tests/**'
+  - '**/tests.rs'
+  - '**/*_tests.rs'
+utils:
+  state-test:
+    any:
+      - kind: binary_expression
+        all:
+          - has: {field: operator, regex: '^(==|!=)$'}
+          - has: {kind: scoped_identifier}
+      - kind: macro_invocation
+        has: {field: macro, regex: '(^|::)matches$'}
+  flag:
+    kind: identifier
+    pattern: $FLAG
+    # Macro token trees use identifiers for field names too.
+    not:
+      follows: {regex: '^(\.|::)$'}
+  uses-flag:
+    any:
+      - matches: flag
+      - has: {stopBy: end, matches: flag}
+  guard:
+    kind: expression_statement
+    has:
+      any:
+        - kind: if_expression
+          has: {field: condition, matches: uses-flag}
+        - kind: macro_invocation
+          all:
+            - has: {field: macro, regex: '(^|::)ensure$'}
+            - has:
+                kind: token_tree
+                has:
+                  # Skip arguments after the condition.
+                  matches: uses-flag
+                  not:
+                    follows: {stopBy: end, regex: '^,$'}
+  rebind:
+    kind: let_declaration
+    has: {field: pattern, matches: flag}
+rule:
+  all:
+    - not: { matches: test-module }
+    - kind: let_declaration
+      all:
+        - not:
+            has: {kind: mutable_specifier}
+        - has: {field: value, matches: state-test}
+        - has: {field: pattern, matches: flag}
+        - not:
+            precedes: {stopBy: end, matches: rebind}
+        # Count separate statements in this block, not mentions in one expression.
+        - precedes:
+            stopBy: end
+            matches: guard
+            precedes:
+              stopBy: end
+              matches: guard
+              precedes:
+                stopBy: end
+                matches: guard

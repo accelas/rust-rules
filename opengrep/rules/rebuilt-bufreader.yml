@@ -1,0 +1,23 @@
+# Direct reads from temporary `BufReader` instances borrowing a mutable source in a loop. Check whether the stream continues between iterations.
+# https://doc.rust-lang.org/std/io/struct.BufReader.html
+rules:
+  - id: rust-rebuilt-bufreader
+    languages: [rust]
+    severity: WARNING
+    message: Dropping a reader between records discards bytes it read ahead. Keep one BufReader outside the loop when the stream continues. See templates/frames.rs.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              loop { ... }
+          - pattern-inside: |
+              while ... { ... }
+          - pattern-inside: |
+              for $ITEM in $INPUT { ... }
+      - pattern-either:
+          - pattern: std::io::BufReader::new(&mut $SOURCE).$READ(...)
+          - pattern: std::io::BufReader::with_capacity($CAP, &mut $SOURCE).$READ(...)
+      - metavariable-regex:
+          metavariable: $READ
+          regex: '^(read_line|read_until|read_exact|read)$'

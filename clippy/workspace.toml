@@ -1,0 +1,10 @@
+# Merge into the root Cargo.toml. Opt in with workspace = true under [lints] in each member.
+[workspace.lints.clippy]
+redundant_clone = "warn"
+iter_overeager_cloned = "warn"
+unnecessary_to_owned = "warn"
+clone_on_copy = "warn"
+absurd_extreme_comparisons = "warn"
+ptr_arg = "warn"
+await_holding_lock = "warn"
+missing_safety_doc = "warn"

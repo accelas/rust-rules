@@ -1,0 +1,15 @@
+# Named lexical context for site IDs. No line numbers or enclosing bodies.
+id: rust-site-owner
+language: Rust
+severity: hint
+message: Rust item containing a finding
+rule:
+  any:
+    - kind: function_item
+      has: {field: name, pattern: $FUNCTION}
+    - kind: mod_item
+      has: {field: name, pattern: $MODULE}
+    - kind: impl_item
+      has: {field: type, pattern: $IMPL}
+    - kind: trait_item
+      has: {field: name, pattern: $TRAIT}

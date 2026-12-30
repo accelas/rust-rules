@@ -1,0 +1,45 @@
+id: rust-complex-boolean
+valid:
+  - |
+    fn matches_origin(&self) -> bool {
+        self.agent == agent && Some(self.parent) == parent && self.task == task
+    }
+  - 'fn f() -> bool { a && b && c }'
+  - 'fn f() -> bool { a && b || c }'
+  - 'fn f() -> bool { (a && b) || c }'
+  - 'fn f() { ensure!(a && b, "c && d && e"); }'
+  - 'fn f() { ensure!(x, "{}", a && b && c && d); }'
+  - 'fn f() { ensure!(a && b && c, "{}", d && e); }'
+  - 'fn f() { a && b; c && d; e && f; }'
+  - 'fn f() -> bool { a && list.iter().all(|it| it.x && it.y && it.z) }'
+  - 'fn f() -> bool { a && b && note("foo && bar") }'
+  - 'fn f() -> bool { a && b /* && */ && c }'
+  - |
+    #[cfg(test)]
+    mod checks {
+        fn matches_context(&self, context: &ModelContext) -> bool {
+            Arc::ptr_eq(&self.context.spec, &context.spec)
+                && Arc::ptr_eq(&self.context.input_tokens, &context.input_tokens)
+                && self.context.requested_output == context.requested_output
+                && self.context.producer_limits == context.producer_limits
+                && self.context.compaction == context.compaction
+        }
+    }
+invalid:
+  - |
+    fn matches_context(&self, context: &ModelContext) -> bool {
+        Arc::ptr_eq(&self.context.spec, &context.spec)
+            && Arc::ptr_eq(&self.context.input_tokens, &context.input_tokens)
+            && self.context.requested_output == context.requested_output
+            && self.context.producer_limits == context.producer_limits
+            && self.context.compaction == context.compaction
+    }
+  - 'fn f() -> bool { a && b && c && d }'
+  - 'fn f() -> bool { a && b || c && d }'
+  - 'fn f() -> bool { (a && b) || (c && d) }'
+  - 'fn f() -> bool { a || (b && c && d) }'
+  - 'fn f() -> bool { a || b || c || d || e }'
+  - 'fn f() { if a && b && c && d {} }'
+  - 'fn f() { ensure!(a && b && c && d, "no"); }'
+  - 'fn f() { anyhow::ensure!(a && b || c && d, "no"); }'
+  - 'fn f() { if let Some(x) = f() && x && b && c {} }'

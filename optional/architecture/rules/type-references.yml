@@ -1,0 +1,18 @@
+# check.py filters candidates using the consuming crate's forbidden type names.
+id: rust-type-reference
+language: Rust
+severity: hint
+message: Candidate type name for an explicit host boundary.
+ignores: ['**/tests/**', '**/tests.rs', '**/*_tests.rs']
+rule:
+  all:
+    - any:
+        - kind: type_identifier
+        - kind: identifier
+          any:
+            - inside: {kind: scoped_identifier}
+            - inside: {kind: use_declaration, stopBy: end}
+            # Token trees include paths inside ensure! and similar macros.
+            - inside: {kind: token_tree}
+              precedes: {regex: '^::$'}
+    - not: {matches: test-module}

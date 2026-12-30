@@ -1,0 +1,10 @@
+id: rust-sequential-config-validation
+invalid:
+  - 'fn try_from(c: ProducerConfig) -> Result<Self> { ensure!(c.a); let x = c.b; ensure!(x); anyhow::ensure!(c.d); Ok(Self(c)) }'
+  - 'fn validate(settings: &Settings) { ensure!(a); ensure!(b); ensure!(c); }'
+valid:
+  - 'fn try_from(c: Config) { ensure!(one); ensure!(two); }'
+  - 'fn parse(packet: Packet) { ensure!(a); ensure!(b); ensure!(c); }'
+  - 'fn validate(c: Config) { if active { ensure!(a); ensure!(b); ensure!(c); } }'
+  - 'fn validate(c: Config) { let errors = [check(c.a), check(c.b), check(c.d)]; ensure!(errors.is_empty()); }'
+  - '#[cfg(test)] mod checks { fn validate(c: Config) { ensure!(a); ensure!(b); ensure!(c); } }'

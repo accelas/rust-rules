@@ -1,0 +1,27 @@
+# Looks for a mutable guard, a direct `start`, `launch` or `spawn` and a later write through that guard. Helpers, shadowing and alternate lock APIs can fool it.
+rules:
+  - id: rust-start-under-lock
+    languages: [rust]
+    severity: WARNING
+    message: Starting a worker while retaining a lock can deadlock on reentry. Reserve a slot, release the guard, then start and publish or roll back. See templates/reentry.rs.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-inside: |
+          let mut $GUARD = $LOCK.$ACQUIRE().$UNWRAP(...);
+          ...
+          *$GUARD = $NEXT;
+      - metavariable-regex:
+          metavariable: $ACQUIRE
+          regex: '^(lock|try_lock)$'
+      - metavariable-regex:
+          metavariable: $UNWRAP
+          regex: '^(unwrap|expect|unwrap_or_else)$'
+      - pattern: $START(...)
+      - metavariable-regex:
+          metavariable: $START
+          regex: '^(start|launch|spawn)$'
+      - pattern-not-inside: |
+          drop($GUARD);
+          ...
+          $START(...);

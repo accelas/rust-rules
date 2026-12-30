@@ -1,0 +1,24 @@
+# Match snake_case file hashing helpers and fingerprints. A direct take is
+# exempt. Verify the actual limit and overflow handling separately.
+rules:
+  - id: rust-whole-file-digest
+    languages: [rust]
+    severity: WARNING
+    message: This digest reads the entire file into memory. Stream fixed-size chunks into the digest or establish an input size limit.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-inside: |
+          fn $FUNC(...) { ... }
+      - metavariable-regex:
+          metavariable: $FUNC
+          regex: '^(?:(?:[a-z0-9]+_)*fingerprint|(?:[a-z0-9]+_)*file_(?:[a-z0-9]+_)*(?:hash|digest|sha256)|(?:[a-z0-9]+_)*(?:hash|digest|sha256)_(?:[a-z0-9]+_)*file|sha256_reader)$'
+      - pattern-either:
+          - pattern: std::fs::read(...)
+          - pattern: std::fs::read_to_string(...)
+          - pattern: fs::read(...)
+          - pattern: fs::read_to_string(...)
+          - pattern: $READER.read_to_end(...)
+          - pattern: $READER.read_to_string(...)
+      - pattern-not: $SOURCE.take(...).read_to_end(...)
+      - pattern-not: $SOURCE.take(...).read_to_string(...)

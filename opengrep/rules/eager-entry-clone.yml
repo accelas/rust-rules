@@ -1,0 +1,12 @@
+# Looks for a clone in `entry(...).or_insert(...)`. Check the type, side effects and any nested closures.
+rules:
+  - id: rust-eager-entry-clone
+    languages: [rust]
+    severity: WARNING
+    message: A populated entry still evaluates this clone. Consider or_insert_with if the default can be built lazily and the copy matters.
+    paths:
+      exclude: ["**/tests/**", "**/tests.rs", "**/*_tests.rs"]
+    patterns:
+      - pattern-inside: $MAP.entry(...).or_insert($DEFAULT)
+      - pattern: $VALUE.clone()
+      - pattern-not-inside: $MAP.entry(...)

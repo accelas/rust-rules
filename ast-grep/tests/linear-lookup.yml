@@ -1,0 +1,26 @@
+id: rust-linear-lookup
+valid:
+  - 'fn f() { let x = rows.get(&id); }'
+  - 'fn f() { for row in rows { publish(row); } }'
+  - 'fn f() { for row in rows { if row.id == id { selected = true; } verify(row)?; } }'
+  - 'fn f() { let x = values.iter().any(|v| v.status == Status::Running); }'
+  - 'fn f() { let x = slots.iter_mut().find(|slot| slot.is_none()); }'
+  - 'fn f() { let x = text.find("pattern"); }'
+  - 'fn f() { let x = values.iter().filter(|v| v.id == key).collect(); }'
+  - 'fn f() { for row in rows { if row.expired() { return Err(Expired); } } }'
+  - 'fn f() { let x = rows.iter().any(|row| !allowed.contains(&row.id)); }'
+  - |
+    #[cfg(test)]
+    mod checks {
+        fn f() { let x = outcomes.iter().find(|entry| entry.text == text); }
+    }
+invalid:
+  - 'fn f() { let x = outcomes.iter().find(|entry| entry.text == text); }'
+  - 'fn f() { let x = records.iter_mut().find(|row| row.work == id && row.active()); }'
+  - 'fn f() { let x = cards.iter().position(|card| card.placement == id); }'
+  - 'fn f() { let x = grants.iter().any(|grant| grant.member.work() == *id); }'
+  - 'fn f() { let x = rows.iter().find_map(|row| (row.id == key).then_some(row.result)); }'
+  - 'fn f() { for row in rows { if row.id == key { return Some(row); } } }'
+  - 'fn f() { let x = rows.iter().rposition(|item| key == item.id); }'
+  - 'fn f() { let x = page.ready().find(|entry| entry.alias == alias); }'
+  - 'fn f() { let x = claims.iter().find(|(id, _)| *id == target); }'
