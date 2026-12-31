@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REVIEW = Path(__file__).resolve().with_name("review.sh")
+REVIEW = Path(__file__).resolve().with_name("review")
 ZIP = "rust-eager-zip-take"
 SLEEP = "rust-async-thread-sleep"
 BODY = "pending.zip(queue.take());"

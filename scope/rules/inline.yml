@@ -1,4 +1,4 @@
-# Internal byte ranges for the OpenGrep result filter in review.py.
+# Internal byte ranges for the OpenGrep result filter in review.
 id: rust-inline-test-region
 language: Rust
 severity: hint

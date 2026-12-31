@@ -1,6 +1,6 @@
 # Rust review
 
-Run the project's Clippy command and `review.sh` on changed Rust sources. Read the diagnostics for matches. Use [a behavioral template](templates/README.md) when a change needs a regression test.
+Run the project's Clippy command and `review` on changed Rust sources. Read the diagnostics for matches. Use [a behavioral template](templates/README.md) when a change needs a regression test.
 
 Only apply [exceptions](EXCEPTIONS.md) authorized by the project or user.
 

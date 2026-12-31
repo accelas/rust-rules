@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REVIEW = ROOT / "review"
 
 
 def run(*args, cwd=ROOT):
@@ -62,7 +63,7 @@ class Rules(unittest.TestCase):
                 "fn fingerprint() { fs::read(path); }\n"
                 "fn state() -> bool { changed || matches!(event, C | D) }\n"
             )
-            output = run("bash", ROOT / "review.sh", "src", cwd=directory)
+            output = run(REVIEW, "src", cwd=directory)
             self.assertIn("rust-variant-shortcut", output)
             self.assertIn("rust-eager-entry-clone", output)
             self.assertIn("rust-eager-zip-take", output)
@@ -75,14 +76,14 @@ class Rules(unittest.TestCase):
 
     def test_review_context(self):
         clean = subprocess.run(
-            ["bash", ROOT / "review.sh", "opengrep/fixtures/accept.rs"],
+            [REVIEW, "opengrep/fixtures/accept.rs"],
             text=True,
             check=True,
             capture_output=True,
             cwd=ROOT,
         )
         self.assertEqual((clean.stdout, clean.stderr), ("", ""))
-        output = run("bash", ROOT / "review.sh", "opengrep/fixtures/io-reject.rs")
+        output = run(REVIEW, "opengrep/fixtures/io-reject.rs")
         self.assertEqual(output.count("rust-temporary-bufwriter"), 1)
         self.assertEqual(output.count("propagate flush errors"), 1)
         self.assertEqual(output.count("templates/flush.rs"), 1)
@@ -92,7 +93,7 @@ class Rules(unittest.TestCase):
         self.assertNotIn("rust-variant-shortcut", output)
         self.assertNotIn("BufWriter::new", output)
         error = subprocess.run(
-            ["bash", ROOT / "review.sh", "missing-source.rs"],
+            [REVIEW, "missing-source.rs"],
             check=False,
             cwd=ROOT,
             capture_output=True,
@@ -122,7 +123,7 @@ class Rules(unittest.TestCase):
                 "#[cfg(not(test))] mod f { " + code + " }\n"
                 "mod production { " + code + " }\n"
             )
-            out = run("bash", ROOT / "review.sh", ".", cwd=root)
+            out = run(REVIEW, ".", cwd=root)
             self.assertCountEqual(
                 re.findall(r"lib.rs:(\d+):", out), ["1", "5", "6", "7"] * 2, out
             )
@@ -134,7 +135,7 @@ class Rules(unittest.TestCase):
     def test_optional_profiles(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "lib.rs"
-            run_scan = ["bash", ROOT / "review.sh", "--profile"]
+            run_scan = [REVIEW, "--profile"]
             examples = {
                 "composition": "fn f() { choice.or(rows.pop()); }",
                 "serialization": "fn f() { let n = serde_json::to_vec(&row)?.len(); }",
@@ -149,7 +150,7 @@ class Rules(unittest.TestCase):
                     self.assertEqual(run(*run_scan, profile, source), "")
                     source.write_text(body)
                     self.assertIn("lib.rs:1:", run(*run_scan, profile, source))
-                    self.assertEqual(run("bash", ROOT / "review.sh", source), "")
+                    self.assertEqual(run(REVIEW, source), "")
 
     def test_ast_grep(self):
         for folder in [

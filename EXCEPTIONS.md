@@ -1,6 +1,6 @@
 # Review exceptions
 
-Exceptions apply only to `review.sh` profiles. The runner reads a file only when you pass `--exceptions`. It still runs the scanners. Raw scanner commands, standalone policy scripts and Clippy retain their own behavior.
+Exceptions apply only to `review` profiles. The runner reads a file only when you pass `--exceptions`. It still runs the scanners. Raw scanner commands, standalone policy scripts and Clippy retain their own behavior.
 
 Run the commands below from your project root after [installing the rule set](README.md#install).
 
@@ -9,13 +9,13 @@ Run the commands below from your project root after [installing the rule set](RE
 Limit the command to the prototype. The exception lasts for this invocation only.
 
 ```sh
-./tools/rust-rules/review.sh --except-rule rust-loop-key-scan \
+./tools/rust-rules/review --except-rule rust-loop-key-scan \
   --reason "Prototype uses six fixed slots" examples/demo.rs
 ```
 
 ## Pending change or external source
 
-Run `./tools/rust-rules/review.sh --show-ids src` to get the fingerprint printed beside each location. Put a file such as `exceptions.json` in the project root. Use your own names, paths and fingerprints.
+Run `./tools/rust-rules/review --show-ids src` to get the fingerprint printed beside each location. Put a file such as `exceptions.json` in the project root. Use your own names, paths and fingerprints.
 
 ```json
 {
@@ -40,8 +40,8 @@ Run `./tools/rust-rules/review.sh --show-ids src` to get the fingerprint printed
 - Optional expiry is inclusive through the given UTC date. After expiry the finding returns. Expiry alone never deletes an entry.
 
 ```sh
-./tools/rust-rules/review.sh --exceptions exceptions.json src third_party/codec
-./tools/rust-rules/review.sh --exceptions exceptions.json --show-exceptions src third_party/codec
+./tools/rust-rules/review --exceptions exceptions.json src third_party/codec
+./tools/rust-rules/review --exceptions exceptions.json --show-exceptions src third_party/codec
 ```
 
 The first command reports ordinary findings and a short count of exceptions used. The second shows names, reasons, expiry and matching locations on stderr. With a partial scan, unverified entries may belong to another file or profile.
@@ -51,8 +51,8 @@ The first command reports ordinary findings and a short count of exceptions used
 Use the same profile and paths as the review. Preview first, then rerun with `--apply` to scan again and replace the JSON file atomically.
 
 ```sh
-./tools/rust-rules/review.sh --exceptions exceptions.json --prune src
-./tools/rust-rules/review.sh --exceptions exceptions.json --prune --apply src
+./tools/rust-rules/review --exceptions exceptions.json --prune src
+./tools/rust-rules/review --exceptions exceptions.json --prune --apply src
 ```
 
 Cleanup uses the findings **before** project exceptions are applied. It removes a file or fingerprint entry only when its file and rule were covered and the original finding is absent. A different finding in the same file stays visible. Live, ambiguous, unscanned, skipped, missing-file and directory entries stay in the file. Native suppression markers prevent automatic cleanup for that file. Scanner failures abort the update.
@@ -60,5 +60,5 @@ Cleanup uses the findings **before** project exceptions are applied. It removes 
 To retire a directory policy or an entry for a deleted file, remove that name explicitly. Omit `--apply` for a preview.
 
 ```sh
-./tools/rust-rules/review.sh --exceptions exceptions.json --remove-exception external-codec --apply
+./tools/rust-rules/review --exceptions exceptions.json --remove-exception external-codec --apply
 ```

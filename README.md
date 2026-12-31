@@ -15,14 +15,16 @@ The archive contains source files and carries no Git history. Commit the copied 
 
 ## Run the checks
 
-The focused scan needs Bash, Python 3, ast-grep, and OpenGrep. Scan your source tree and run Clippy from your Rust project root.
+The focused scan needs Python 3, ast-grep, and OpenGrep. Scan your source tree and run Clippy from your Rust project root.
 
 ```sh
-./tools/rust-rules/review.sh src
+./tools/rust-rules/review src
 cargo clippy --workspace --all-targets
 ```
 
-In a workspace, pass the files or member source directories you changed, such as `crates/*/src`. Use `./tools/rust-rules/review.sh --help` for optional profiles, including `--profile realtime` for callback code.
+You can also invoke Python directly with `python3 tools/rust-rules/review src`.
+
+In a workspace, pass the files or member source directories you changed, such as `crates/*/src`. Use `./tools/rust-rules/review --help` for optional profiles, including `--profile realtime` for callback code.
 
 The scanner prints one explanation per matching rule and all matching locations. Clean scans are silent. Findings are advisory. Scanner failures return a nonzero status. Clippy uses your project's settings. To adopt the shared Clippy settings, see the [Clippy setup instructions](REFERENCE.md#clippy).
 
@@ -36,7 +38,7 @@ use std::{path::Path, process::Command};
 #[test]
 fn rust_rules() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    check(Command::new(root.join("tools/rust-rules/review.sh"))
+    check(Command::new(root.join("tools/rust-rules/review"))
         .current_dir(root)
         .arg("src"));
 }
@@ -60,7 +62,7 @@ For a virtual workspace, put the test in a member crate. Set `root` to the works
 Use `--profile` to select checks for the code you want to review. Each invocation selects one profile, so run the focused and optional scans as separate commands if you want both.
 
 ```sh
-./tools/rust-rules/review.sh --profile realtime crates/audio/src
+./tools/rust-rules/review --profile realtime crates/audio/src
 ```
 
 Some checks in `optional/` use their own scanner or script. For example, run the external test module policy with ast-grep.
@@ -104,7 +106,7 @@ check(Command::new("ast-grep").current_dir(root).args([
 For a one-time waiver, pass the rule ID and a reason.
 
 ```sh
-./tools/rust-rules/review.sh --except-rule rust-loop-key-scan \
+./tools/rust-rules/review --except-rule rust-loop-key-scan \
     --reason "The prototype uses six fixed slots" examples/demo.rs
 ```
 
@@ -121,7 +123,7 @@ For a recurring exception, commit a file such as `rust-review-exceptions.json` a
 ```
 
 ```sh
-./tools/rust-rules/review.sh --exceptions rust-review-exceptions.json src
+./tools/rust-rules/review --exceptions rust-review-exceptions.json src
 ```
 
 Pass the same `--exceptions` arguments in the Cargo test to apply the waiver there. See [Exceptions](EXCEPTIONS.md) for individual findings, expiry, and auditing.
