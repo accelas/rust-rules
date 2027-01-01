@@ -160,6 +160,10 @@ class Rules(unittest.TestCase):
                     if profile in shared:
                         self.assertEqual(focused, selected)
                         self.assertEqual(focused.count(shared[profile]), 1)
+                        self.assertEqual(
+                            opengrep("opengrep/rules", [source.resolve()]),
+                            [(shared[profile], "lib.rs", 1)],
+                        )
                     else:
                         self.assertEqual(focused, "")
 
@@ -245,7 +249,7 @@ class Rules(unittest.TestCase):
         folder = ROOT / "optional/composition"
         self.assertCountEqual(
             opengrep(
-                folder / "eager-mutation.yml",
+                "opengrep/rules/eager-mutation.yml",
                 [folder / "accept.rs", folder / "reject.rs"],
             ),
             [("rust-eager-optional-mutation", "reject.rs", n) for n in range(2, 8)],
@@ -255,22 +259,21 @@ class Rules(unittest.TestCase):
         folder = ROOT / "optional/sql"
         self.assertCountEqual(
             opengrep(
-                folder / "repeated-sql.yml", list((folder / "fixtures").glob("*.rs"))
+                "opengrep/rules/repeated-sql.yml",
+                list((folder / "fixtures").glob("*.rs")),
             ),
             [("rust-repeated-sql", "reject.rs", n) for n in (3, 6, 7, 8)],
         )
 
     def test_json_conversions(self):
-        folder = ROOT / "optional/serialization"
+        paths = list((ROOT / "optional/serialization/fixtures").glob("*.rs"))
         self.assertCountEqual(
-            opengrep(folder, list((folder / "fixtures").glob("*.rs"))),
-            [
-                *(
-                    ("rust-json-round-trip", "reject.rs", n)
-                    for n in (2, 3, 4, 5, 7, 9, 13)
-                ),
-                *(("rust-json-measure-allocation", "reject.rs", n) for n in (11, 12)),
-            ],
+            opengrep("optional/serialization/round-trip.yml", paths),
+            [("rust-json-round-trip", "reject.rs", n) for n in (2, 3, 4, 5, 7, 9, 13)],
+        )
+        self.assertCountEqual(
+            opengrep("opengrep/rules/measure.yml", paths),
+            [("rust-json-measure-allocation", "reject.rs", n) for n in (11, 12)],
         )
 
     def test_architecture(self):

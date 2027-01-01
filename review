@@ -17,22 +17,13 @@ from review_exceptions import Exceptions, Finding, fingerprints
 ROOT = Path(__file__).resolve().parent
 FOCUSED = "^rust-(variant-shortcut|repeated-state-guard|async-thread-sleep|select-restarted-io)$"
 # Each profile selects an ast-grep directory and zero or more OpenGrep configs.
-EAGER_MUTATION = "optional/composition/eager-mutation.yml"
 PROFILES = {
-    "focused": (
-        "ast-grep",
-        (
-            "opengrep/rules",
-            EAGER_MUTATION,
-            "optional/serialization/measure.yml",
-            "optional/sql/repeated-sql.yml",
-        ),
-    ),
+    "focused": ("ast-grep", ("opengrep/rules",)),
     "broad": ("ast-grep", ()),
     "realtime": ("optional/realtime", ()),
-    "composition": ("optional/composition", (EAGER_MUTATION,)),
-    "serialization": (None, ("optional/serialization",)),
-    "sql": (None, ("optional/sql",)),
+    "composition": ("optional/composition", ("opengrep/rules/eager-mutation.yml",)),
+    "serialization": (None, ("optional/serialization", "opengrep/rules/measure.yml")),
+    "sql": (None, ("optional/sql", "opengrep/rules/repeated-sql.yml")),
     "read-limit": (None, ("optional/io/read-limit.yml",)),
 }
 

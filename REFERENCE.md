@@ -4,13 +4,13 @@ Run `python3 test.py` from this directory. The tests use Python 3, ast-grep, Ope
 
 ## Adopting checks
 
-[review](review) selects one profile. The default combines focused ast-grep rules with the [core OpenGrep rules](opengrep/rules) and three checks shared with specialist profiles. `--profile broad` runs the full ast-grep set alone. Use `--help` to list profiles. Findings leave the exit code at zero. Tool failures return a nonzero status.
+[review](review) selects one profile. The default combines focused ast-grep rules with every rule in [opengrep/rules](opengrep/rules). Three of these checks also run in specialist profiles. `--profile broad` runs the full ast-grep set alone. Use `--help` to list profiles. Findings leave the exit code at zero. Tool failures return a nonzero status.
 
 | Focused advisory | Also runs in | What to verify |
 |---|---|---|
-| [`rust-eager-optional-mutation`](optional/composition/eager-mutation.yml) | `composition` | Should the pending item survive if the result discards it? |
-| [`rust-json-measure-allocation`](optional/serialization/measure.yml) | `serialization` | Could a counting writer preserve the exact byte limit? |
-| [`rust-repeated-sql`](optional/sql/repeated-sql.yml) | `sql` | Can the connection reuse the statement and bind fresh values? |
+| [`rust-eager-optional-mutation`](opengrep/rules/eager-mutation.yml) | `composition` | Should the pending item survive if the result discards it? |
+| [`rust-json-measure-allocation`](opengrep/rules/measure.yml) | `serialization` | Could a counting writer preserve the exact byte limit? |
+| [`rust-repeated-sql`](opengrep/rules/repeated-sql.yml) | `sql` | Can the connection reuse the statement and bind fresh values? |
 
 [Review exceptions](EXCEPTIONS.md) apply after scanning. They can be audited and pruned separately for each profile.
 
@@ -78,11 +78,11 @@ Use these on selected modules. The full ast-grep profile adds [linear searches](
 ast-grep scan -c tools/rust-rules/ast-grep/sgconfig.yml --filter '^rust-string-dispatch$' src
 ```
 
-| Optional policy | Example from the consuming project root |
+| Check | Example from the consuming project root |
 |---|---|
 | Check the extra byte in a dynamic read limit. Caller guarantees can make this arithmetic safe. | `./tools/rust-rules/review --profile read-limit src` |
-| [Repeated SQL](optional/sql/repeated-sql.yml) in a `for` loop. Check connection reuse, driver caching and loop size before moving preparation. | `./tools/rust-rules/review --profile sql src` |
-| [JSON round trips](optional/serialization/round-trip.yml) and [temporary buffers for byte counts](optional/serialization/measure.yml). Preserve deliberate format conversions and real output budgets. | `./tools/rust-rules/review --profile serialization src` |
+| [Repeated SQL](opengrep/rules/repeated-sql.yml) also runs in the focused scan. Check connection reuse, driver caching and loop size before moving preparation. | `./tools/rust-rules/review --profile sql src` |
+| [JSON round trips](optional/serialization/round-trip.yml) and [temporary buffers for byte counts](opengrep/rules/measure.yml). Preserve deliberate format conversions and real output budgets. | `./tools/rust-rules/review --profile serialization src` |
 | [Paired feature gates](optional/features/rules/paired-feature.yml). Confirm which builds have callers before dropping a branch. A supported no-backend build can legitimately return an unavailable error. | `ast-grep scan --report-style short -c tools/rust-rules/optional/features/sgconfig.yml src` |
 | Require external test modules. Flags inline tests and conditional test hooks. | `ast-grep scan -c tools/rust-rules/optional/test-boundary/sgconfig.yml src` |
 | Check only named, shared module constants across files. Repeat `--name` as needed. Associated constants and equal values with other names are allowed. Conditional definitions still need review. | `python3 tools/rust-rules/optional/shared-constants/check.py --name CACHE_LIMIT crates/*/src` |
