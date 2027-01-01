@@ -15,6 +15,8 @@ The archive contains source files and carries no Git history. Commit the copied 
 
 ## Run the checks
 
+The default scan includes eager mutations in optional values, temporary JSON buffers used to count bytes and repeated SQL in loops. The `composition`, `serialization` and `sql` profiles retain these checks and add related advisories.
+
 The focused scan needs Python 3, ast-grep, and OpenGrep. Scan your source tree and run Clippy from your Rust project root.
 
 ```sh

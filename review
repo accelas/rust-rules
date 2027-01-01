@@ -16,15 +16,24 @@ from review_exceptions import Exceptions, Finding, fingerprints
 
 ROOT = Path(__file__).resolve().parent
 FOCUSED = "^rust-(variant-shortcut|repeated-state-guard|async-thread-sleep|select-restarted-io)$"
-# (ast-grep config directory, OpenGrep config). Only the chosen profile runs.
+# Each profile selects an ast-grep directory and zero or more OpenGrep configs.
+EAGER_MUTATION = "optional/composition/eager-mutation.yml"
 PROFILES = {
-    "focused": ("ast-grep", "opengrep/rules"),
-    "broad": ("ast-grep", None),
-    "realtime": ("optional/realtime", None),
-    "composition": ("optional/composition", "optional/composition/eager-mutation.yml"),
-    "serialization": (None, "optional/serialization"),
-    "sql": (None, "optional/sql"),
-    "read-limit": (None, "optional/io/read-limit.yml"),
+    "focused": (
+        "ast-grep",
+        (
+            "opengrep/rules",
+            EAGER_MUTATION,
+            "optional/serialization/measure.yml",
+            "optional/sql/repeated-sql.yml",
+        ),
+    ),
+    "broad": ("ast-grep", ()),
+    "realtime": ("optional/realtime", ()),
+    "composition": ("optional/composition", (EAGER_MUTATION,)),
+    "serialization": (None, ("optional/serialization",)),
+    "sql": (None, ("optional/sql",)),
+    "read-limit": (None, ("optional/io/read-limit.yml",)),
 }
 
 
@@ -97,12 +106,11 @@ def opengrep_ids(config):
         yield from re.findall(r"^\s*- id: ([\w-]+)$", file.read_text(), re.MULTILINE)
 
 
-def opengrep_rows(config, paths, coverage=None):
+def opengrep_rows(configs, paths, coverage=None):
     command = [
         "opengrep",
         "scan",
-        "--config",
-        ROOT / config,
+        *(arg for config in configs for arg in ("--config", ROOT / config)),
         "--strict",
         "--quiet",
         "--no-autofix",
@@ -120,13 +128,14 @@ def opengrep_rows(config, paths, coverage=None):
         raise SystemExit("OpenGrep failed or skipped a rule. Review incomplete.")
     if coverage is not None:
         scanned = {Path(f).resolve() for f in report["paths"]["scanned"]}
-        for rule in opengrep_ids(config):
-            coverage[rule] = scanned
+        for config in configs:
+            for rule in opengrep_ids(config):
+                coverage[rule] = scanned
     yield from production_matches(report["results"])
 
 
 def findings(paths, profile="focused", coverage=None):
-    ast_config, og_config = PROFILES[profile]
+    ast_config, og_configs = PROFILES[profile]
     if ast_config:
         selector = FOCUSED if profile == "focused" else None
         for row in ast_rows(ast_config, paths, selector, coverage):
@@ -141,8 +150,8 @@ def findings(paths, profile="focused", coverage=None):
                 span["start"],
                 span["end"],
             )
-    if og_config:
-        for row in opengrep_rows(og_config, paths, coverage):
+    if og_configs:
+        for row in opengrep_rows(og_configs, paths, coverage):
             yield Finding(
                 row["check_id"],
                 row["extra"]["message"],

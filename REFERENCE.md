@@ -4,7 +4,13 @@ Run `python3 test.py` from this directory. The tests use Python 3, ast-grep, Ope
 
 ## Adopting checks
 
-[review](review) selects one profile. The default combines focused ast-grep rules with the [OpenGrep rules](opengrep/rules). `--profile broad` runs the full ast-grep set alone. Use `--help` to list profiles. Findings leave the exit code at zero. Tool failures return a nonzero status.
+[review](review) selects one profile. The default combines focused ast-grep rules with the [core OpenGrep rules](opengrep/rules) and three checks shared with specialist profiles. `--profile broad` runs the full ast-grep set alone. Use `--help` to list profiles. Findings leave the exit code at zero. Tool failures return a nonzero status.
+
+| Focused advisory | Also runs in | What to verify |
+|---|---|---|
+| [`rust-eager-optional-mutation`](optional/composition/eager-mutation.yml) | `composition` | Should the pending item survive if the result discards it? |
+| [`rust-json-measure-allocation`](optional/serialization/measure.yml) | `serialization` | Could a counting writer preserve the exact byte limit? |
+| [`rust-repeated-sql`](optional/sql/repeated-sql.yml) | `sql` | Can the connection reuse the statement and bind fresh values? |
 
 [Review exceptions](EXCEPTIONS.md) apply after scanning. They can be audited and pruned separately for each profile.
 
@@ -22,7 +28,16 @@ This opt-in profile checks [allocation](optional/realtime/rules/allocation.yml),
 
 ### Clippy
 
-Merge [the baseline entries](clippy/workspace.toml) into the workspace manifest. Each participating member needs `workspace = true` under `[lints]`. For a standalone crate use `[lints.clippy]`. Preserve stricter settings. Check whether the consuming project promotes warnings to errors before adopting [optional entries](optional/clippy/review.toml) or [size thresholds](optional/clippy/clippy.toml). The documentation lints conflict with projects that prohibit doc comments.
+Merge [the baseline entries](clippy/workspace.toml) into the workspace manifest. Each participating member needs `workspace = true` under `[lints]`. For a standalone crate use `[lints.clippy]`. Preserve stricter settings. Check whether the consuming project promotes warnings to errors before adopting [optional entries](optional/clippy/review.toml) or [size thresholds](optional/clippy/clippy.toml).
+
+The baseline leaves documentation policy to the project. Clippy itself warns about missing safety documentation by default. Choose the settings that fit the target crate.
+
+| Policy | Cargo lint entries |
+|---|---|
+| Public API documentation | Use the three documentation warnings in [optional Clippy settings](optional/clippy/review.toml). |
+| [Comment-free sources](optional/source-comments/rust.yml) | Merge [comment-free lint levels](optional/source-comments/cargo-lints.toml) into the applicable Clippy table. Skip the three documentation warnings above. |
+
+Set each key once. Keep the settings scoped to the crates that use the policy. If the project requires item documentation alongside comment-free source, attach external Markdown with `#[doc = include_str!("contract.md")]` to the item. Keep macro inputs such as schema descriptions in explicit attributes.
 
 ## Dependency boundaries and composition
 

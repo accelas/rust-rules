@@ -132,10 +132,15 @@ class Rules(unittest.TestCase):
             self.assertIn("rust-eager-zip-take", out)
             self.assertIn("rust-async-thread-sleep", out)
 
-    def test_optional_profiles(self):
+    def test_profile_overlap(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "lib.rs"
             run_scan = [REVIEW, "--profile"]
+            shared = {
+                "composition": "rust-eager-optional-mutation",
+                "serialization": "rust-json-measure-allocation",
+                "sql": "rust-repeated-sql",
+            }
             examples = {
                 "composition": "fn f() { choice.or(rows.pop()); }",
                 "serialization": "fn f() { let n = serde_json::to_vec(&row)?.len(); }",
@@ -149,8 +154,30 @@ class Rules(unittest.TestCase):
                     source.write_text("#[cfg(test)] mod checks { " + body + " }")
                     self.assertEqual(run(*run_scan, profile, source), "")
                     source.write_text(body)
-                    self.assertIn("lib.rs:1:", run(*run_scan, profile, source))
-                    self.assertEqual(run(REVIEW, source), "")
+                    focused = run(REVIEW, source)
+                    selected = run(*run_scan, profile, source)
+                    self.assertIn("lib.rs:1:", selected)
+                    if profile in shared:
+                        self.assertEqual(focused, selected)
+                        self.assertEqual(focused.count(shared[profile]), 1)
+                    else:
+                        self.assertEqual(focused, "")
+
+            source.write_text(
+                "fn f() { choice.or_else(|| rows.pop()); "
+                "left.and_then(|a| right.map(|b| (a, b))); "
+                "let saved = serde_json::to_vec(&row)?; "
+                "serde_json::from_value(serde_json::to_value(&row)?)?; "
+                'for key in keys { db.prepare_cached("SELECT 1")?; } '
+                "escape(\"''\"); }"
+            )
+            self.assertEqual(run(REVIEW, source), "")
+            for profile, rule in [
+                ("composition", "rust-independent-option-pair"),
+                ("serialization", "rust-json-round-trip"),
+                ("sql", "rust-sql-string-quoting"),
+            ]:
+                self.assertIn(rule, run(*run_scan, profile, source))
 
     def test_ast_grep(self):
         for folder in [
@@ -498,6 +525,35 @@ class Rules(unittest.TestCase):
             [line.split(": BATCH_LIMIT")[0] for line in hits],
             [f"{fixtures}/owner.rs:1", f"{fixtures}/reject.rs:1"],
         )
+
+    def test_comment_free_clippy(self):
+        baseline = (ROOT / "clippy/workspace.toml").read_text()
+        self.assertNotIn("missing_safety_doc", baseline)
+        policy = ROOT / "optional/source-comments"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "Cargo.toml").write_text(
+                '[package]\nname="contracts"\nversion="0.1.0"\nedition="2024"\n'
+                '[lib]\npath="lib.rs"\n[workspace]\n[lints]\nworkspace=true\n'
+                + baseline
+                + (policy / "cargo-lints.toml").read_text()
+            )
+            (root / "lib.rs").write_text(
+                "pub unsafe fn raw(n: i32) -> Result<i32, i32> { "
+                "assert!(n != 0); if n > 0 { Ok(n) } else { Err(n) } }"
+            )
+            run("cargo", "clippy", "--offline", "--quiet", "--", "-Dwarnings", cwd=root)
+            self.assertEqual(
+                run(
+                    "ast-grep",
+                    "scan",
+                    "--rule",
+                    policy / "rust.yml",
+                    "lib.rs",
+                    cwd=root,
+                ),
+                "",
+            )
 
     def test_clippy(self):
         policy = ROOT / "clippy"

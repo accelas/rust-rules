@@ -5,5 +5,8 @@ struct_excessive_bools = "warn"
 too_many_lines = "warn"
 format_collect = "warn"
 format_push_string = "warn"
+
+# Choose these item documentation warnings or the source-comments policy.
+missing_safety_doc = "warn"
 missing_errors_doc = "warn"
 missing_panics_doc = "warn"

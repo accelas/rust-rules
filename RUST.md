@@ -4,6 +4,8 @@ Run the project's Clippy command and `review` on changed Rust sources. Read the 
 
 Only apply [exceptions](EXCEPTIONS.md) authorized by the project or user.
 
+Follow the project's source-comment policy. Prefer types, ownership and lifetimes that express the constraints directly. Put remaining caller obligations and test assumptions in the project's chosen documentation. See [Clippy settings](REFERENCE.md#clippy) for comment-free crates.
+
 Apply only the questions relevant to the change.
 
 - **Domain** — Which type owns each invariant? Which inputs, permissions or stored facts can change after construction? Preserve distinct errors and snapshot boundaries.

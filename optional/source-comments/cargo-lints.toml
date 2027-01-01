@@ -1,0 +1,4 @@
+# Merge into [workspace.lints.clippy] or [lints.clippy] for comment-free sources.
+missing_safety_doc = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
